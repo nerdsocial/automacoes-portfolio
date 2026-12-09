@@ -1,0 +1,138 @@
+{
+  "name": "12-gemini-extrator-json",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3e6fe593-779b-471d-ae6d-a9d87572c3a6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "90bc062a-aa36-401c-bcab-f857448153f1",
+              "name": "mensagem_cliente",
+              "value": "Oi, tudo bem? Queria marcar um corte de cabelo e barba pra amanhã às 15h30, meu nome é Carlos e meu zap é 13988887777",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "109e0c95-e43d-4219-81eb-c461711d151d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Você é um assistente que extrai dados de mensagens de agendamento.\nExtraia exatamente os campos abaixo e responda SOMENTE com um objeto JSON válido, sem markdown (```json) e sem texto extra:\n{\n  \"cliente_nome\": \"string ou null\",\n  \"telefone\": \"apenas números ou null\",\n  \"servico\": \"string ou null\",\n  \"data_relativa\": \"string ou null\",\n  \"horario\": \"HH:MM ou null\",\n  \"intencao\": \"agendar | cancelar | duvida\"\n}"
+            },
+            {
+              "content": "={{ $json.mensagem_cliente }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "46693c02-57b7-4785-ac20-6fde3a939542",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BGOAcbpowxs9PoAi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.content?.parts?.[0]?.text \n  || $input.first().json.text \n  || $input.first().json.output \n  || \"\";\n\nconst limpo = raw.replace(/```json|```/g, \"\").trim();\nconst dados = JSON.parse(limpo);\n\nreturn [{ json: dados }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        0
+      ],
+      "id": "0e7d8e7a-86d7-4c73-b633-049e3e115049",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1183c8ca-07e4-4002-9deb-bf640e32f976",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c2915ecbb96eb855c495fc56e27c4aea94d0d4f3ccdf7834230c83fcf0a0fec5"
+  },
+  "nodeGroups": [],
+  "id": "EDEmlocb8FzTKyzE",
+  "tags": []
+}
