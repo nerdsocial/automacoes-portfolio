@@ -1,0 +1,748 @@
+{
+  "name": "15-agente-agendamento-completo",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Hoje é 2026-12-15. Extraia os dados da mensagem e responda SOMENTE em JSON válido:\n{\n  \"cliente_nome\": \"string ou null\",\n  \"telefone\": \"apenas números ou null\",\n  \"servico\": \"string ou null\",\n  \"data_hora\": \"YYYY-MM-DD HH:MM ou null\",\n  \"intencao\": \"agendar | cancelar | duvida\"\n}"
+            },
+            {
+              "content": "=Mensagem: {{ $json.body.mensagem }}\nTelefone do remetente: {{ $json.body.telefone }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "98b48bdf-bb1a-4b7a-b0b8-d347fb954a38",
+      "name": "Message a model",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BGOAcbpowxs9PoAi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.content?.parts?.[0]?.text \n  || $input.first().json.text \n  || $input.first().json.output \n  || \"\";\n\nconst limpo = raw.replace(/```json|```/g, \"\").trim();\nconst dados = JSON.parse(limpo);\n\nreturn [{ json: dados }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        0
+      ],
+      "id": "4aaec0ee-76e5-496d-a59d-ca449630f226",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intencao }}",
+                    "rightValue": "agendar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "86e1b29f-d129-4fb8-9d46-d8b236c07bfa"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1212f7e2-d70a-4dd4-a579-f3ffc063248e",
+                    "leftValue": "={{ $json.intencao }}",
+                    "rightValue": "cancelar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "aaa4225b-4252-4a6f-bd99-44a57b19c84b",
+                    "leftValue": "={{ $json.intencao }}",
+                    "rightValue": "duvida",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "c4b0872d-06af-4f99-af40-ff592bc0fb7b",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "HMowCQyRv4PkXpKe",
+          "mode": "list",
+          "cachedResultName": "agendamentos_aula11",
+          "cachedResultUrl": "/projects/UPownDKT5AjXnbwn/datatables/HMowCQyRv4PkXpKe"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "keyValue": "={{$json.telefone}}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "cliente_nome": "={{ $('Code in JavaScript').item.json.cliente_nome }}",
+            "telefone": "={{ $('Code in JavaScript').item.json.telefone }}",
+            "servico": "={{ $('Code in JavaScript').item.json.servico }}",
+            "data_hora": "={{ $('Code in JavaScript').item.json.data_hora }}",
+            "status": "=confirmado"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "cliente_nome",
+              "displayName": "cliente_nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "telefone",
+              "displayName": "telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "servico",
+              "displayName": "servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_hora",
+              "displayName": "data_hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        -352
+      ],
+      "id": "5d6acb7c-25e5-4014-8a64-df7d2e052a01",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "HMowCQyRv4PkXpKe",
+          "mode": "list",
+          "cachedResultName": "agendamentos_aula11",
+          "cachedResultUrl": "/projects/UPownDKT5AjXnbwn/datatables/HMowCQyRv4PkXpKe"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "telefone",
+              "keyValue": "={{ $json.telefone }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "cancelado",
+            "telefone": "={{ $('Code in JavaScript').item.json.telefone }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "cliente_nome",
+              "displayName": "cliente_nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "telefone",
+              "displayName": "telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "servico",
+              "displayName": "servico",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "data_hora",
+              "displayName": "data_hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        -32
+      ],
+      "id": "1e1a6a04-341e-40d1-b820-942cd0bbc127",
+      "name": "Upsert row(s)1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agendamento",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        0
+      ],
+      "id": "c7938d46-286f-4ac5-97f0-1e08baf01217",
+      "name": "Webhook",
+      "webhookId": "b8fefaca-a791-4543-a04c-e2c9d1dea7d9"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"ok\", \"resposta\": $json.content.parts.map(p => p.text).join(\"\").trim() } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2304,
+        -32
+      ],
+      "id": "f64e3221-fce1-4806-a711-6a7e364d0349",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "HMowCQyRv4PkXpKe",
+          "mode": "list",
+          "cachedResultName": "agendamentos_aula11",
+          "cachedResultUrl": "/projects/UPownDKT5AjXnbwn/datatables/HMowCQyRv4PkXpKe"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "data_hora",
+              "keyValue": "={{ $('Code in JavaScript').item.json.data_hora }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1280,
+        -352
+      ],
+      "id": "15db7d9d-8139-4651-a7fb-e185d5490090",
+      "name": "Get row(s)",
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "255f8a69-19ad-433b-b3d7-ba3b5107fb8b",
+              "leftValue": "{{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1504,
+        -352
+      ],
+      "id": "1ac79b9f-81d3-4b1f-89af-9a4cad3aa5a5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é o assistente virtual simpático e objetivo de uma barbearia.\nTabela de preços: Corte R$ 45 | Barba R$ 35 | Corte + Barba R$ 70.\nHorário de funcionamento: Segunda a Sábado, das 09h às 19h.\nResponda em português do Brasil, de forma curta (máximo 2 frases) e natural para WhatsApp."
+            },
+            {
+              "content": "=Informe ao cliente {{ $('Code in JavaScript').item.json.cliente_nome }} que o horário {{ $('Code in JavaScript').item.json.data_hora }} infelizmente já está ocupado e peça para escolher outro horário.",
+              "role": "model"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1712,
+        -208
+      ],
+      "id": "781d4594-97f1-4398-aac8-bcccbe00c5cd",
+      "name": "Message a model1",
+      "retryOnFail": true,
+      "notesInFlow": false,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BGOAcbpowxs9PoAi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Você é o assistente virtual simpático e objetivo de uma barbearia.\nTabela de preços: Corte R$ 45 | Barba R$ 35 | Corte + Barba R$ 70.\nHorário de funcionamento: Segunda a Sábado, das 09h às 19h.\nResponda em português do Brasil, de forma curta (máximo 2 frases) e natural para WhatsApp."
+            },
+            {
+              "content": "=Informe ao cliente {{ $('Code in JavaScript').item.json.cliente_nome }} que o agendamento de {{ $('Code in JavaScript').item.json.servico }} para {{ $('Code in JavaScript').item.json.data_hora }} está confirmado.",
+              "role": "model"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        -352
+      ],
+      "id": "431396f5-2150-40c8-9da7-8a4eee12d469",
+      "name": "Message a model2",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BGOAcbpowxs9PoAi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Você é o assistente virtual simpático e objetivo de uma barbearia.\nTabela de preços: Corte R$ 45 | Barba R$ 35 | Corte + Barba R$ 70.\nHorário de funcionamento: Segunda a Sábado, das 09h às 19h.\nResponda em português do Brasil, de forma curta (máximo 2 frases) e natural para WhatsApp."
+            },
+            {
+              "content": "=Confirme ao cliente que o agendamento foi cancelado com sucesso e coloque-se à disposição para remarcar quando quiser.",
+              "role": "model"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        -32
+      ],
+      "id": "23a69f12-36aa-4330-878b-6ed10aaf4132",
+      "name": "Message a model3",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BGOAcbpowxs9PoAi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "models/gemini-3-flash-preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "Você é o assistente virtual simpático e objetivo de uma barbearia.\nTabela de preços: Corte R$ 45 | Barba R$ 35 | Corte + Barba R$ 70.\nHorário de funcionamento: Segunda a Sábado, das 09h às 19h.\nResponda em português do Brasil, de forma curta (máximo 2 frases) e natural para WhatsApp."
+            },
+            {
+              "content": "=Dúvida: Responda à dúvida do cliente com base na tabela de preços e horários: \"{{ $('Webhook').item.json.body.mensagem }}\"",
+              "role": "model"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        160
+      ],
+      "id": "d756e414-a6c6-4a33-b374-1ccc2d02550b",
+      "name": "Message a model4",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BGOAcbpowxs9PoAi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Message a model2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Message a model3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model4": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7b5aa859-2b1c-4cdf-ad74-ae3c6ab12b6d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c2915ecbb96eb855c495fc56e27c4aea94d0d4f3ccdf7834230c83fcf0a0fec5"
+  },
+  "nodeGroups": [],
+  "id": "AyxODZnbpGCivJvI",
+  "tags": []
+}
